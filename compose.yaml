@@ -1,0 +1,54 @@
+services:
+  api:
+    build: .
+    container_name: family-expenses-api
+    restart: unless-stopped
+
+    environment:
+      ETHAN_KEY_HASH: ${ETHAN_KEY_HASH}
+      ORR_KEY_HASH: ${ORR_KEY_HASH}
+
+    read_only: true
+
+    tmpfs:
+      - /tmp
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
+
+    volumes:
+      - expenses_data:/data
+
+    networks:
+      - proxy
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${TRAEFIK_NETWORK}"
+
+      - "traefik.http.routers.expenses.rule=Host(`expenses.ethangeorlette.com`) && Path(`/transactions`) && Method(`POST`)"
+      - "traefik.http.routers.expenses.entrypoints=${TRAEFIK_ENTRYPOINT}"
+      - "traefik.http.routers.expenses.tls=true"
+      - "traefik.http.routers.expenses.tls.certresolver=${TRAEFIK_RESOLVER}"
+
+      - "traefik.http.routers.expenses.service=expenses"
+      - "traefik.http.services.expenses.loadbalancer.server.port=8000"
+
+      - "traefik.http.routers.expenses.middlewares=expenses-rate,expenses-size"
+
+      - "traefik.http.middlewares.expenses-rate.ratelimit.average=30"
+      - "traefik.http.middlewares.expenses-rate.ratelimit.period=1m"
+      - "traefik.http.middlewares.expenses-rate.ratelimit.burst=10"
+
+      - "traefik.http.middlewares.expenses-size.buffering.maxRequestBodyBytes=8192"
+
+networks:
+  proxy:
+    external: true
+    name: ${TRAEFIK_NETWORK}
+
+volumes:
+  expenses_data:
