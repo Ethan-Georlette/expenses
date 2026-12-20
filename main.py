@@ -34,7 +34,6 @@ class Transaction(BaseModel):
 
     amount_raw: str = Field(min_length=1, max_length=80)
     merchant: str = Field(min_length=1, max_length=255)
-    card: str = Field(min_length=1, max_length=80)
 
 
 def init_db():
@@ -45,7 +44,6 @@ def init_db():
                 owner TEXT NOT NULL,
                 amount_raw TEXT NOT NULL,
                 merchant TEXT NOT NULL,
-                card TEXT NOT NULL,
                 received_at TEXT NOT NULL
             )
         """)
@@ -96,7 +94,6 @@ def create_transaction(
                 owner,
                 amount_raw,
                 merchant,
-                card,
                 received_at
             )
             VALUES (?, ?, ?, ?, ?)
@@ -105,7 +102,6 @@ def create_transaction(
                 owner,
                 transaction.amount_raw,
                 transaction.merchant,
-                transaction.card,
                 received_at,
             ),
         )
