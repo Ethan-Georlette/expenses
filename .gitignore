@@ -1,0 +1,35 @@
+# ============================
+# General
+# ============================
+*.log
+*.tmp
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+./.vscode/*
+
+# ============================
+# Environment / Secrets
+# ============================
+.env
+*.env.local
+.env.*
+
+# ============================
+# Docker
+# ============================
+# Ignore all container data
+docker/**/data/
+docker/**/config/
+docker/**/logs/
+
+# Ignore Docker build artifacts
+**/Dockerfile~
+**/docker-compose.override.yml
+
+.env
+.venv/
+__pycache__/
+*.db
+*.sqlite3
