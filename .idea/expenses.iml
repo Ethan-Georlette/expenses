@@ -6,6 +6,7 @@
     </content>
     <orderEntry type="jdk" jdkName="~/Documents/code/expenses/expenses/.venv" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />
+    <orderEntry type="module" module-name="interview_work_bot" />
   </component>
   <component name="PackageRequirementsSettings" />
   <component name="PyDocumentationSettings" />

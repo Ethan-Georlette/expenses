@@ -44,11 +44,33 @@ services:
       - "traefik.http.middlewares.expenses-rate.ratelimit.burst=10"
 
       - "traefik.http.middlewares.expenses-size.buffering.maxRequestBodyBytes=8192"
+  ollama:
+    image: ollama/ollama:latest
+    container_name: expenses-ollama
+    restart: unless-stopped
 
+    environment:
+      OLLAMA_NUM_PARALLEL: 1
+      OLLAMA_MAX_LOADED_MODELS: 1
+
+    volumes:
+      - ollama_data:/root/.ollama
+
+    ports:
+      - "127.0.0.1:11434:11434"
+
+    networks:
+      - llm
+
+    labels:
+      - "traefik.enable=false"
 networks:
   proxy:
     external: true
     name: ${TRAEFIK_NETWORK}
+  llm:
+    driver: bridge
 
 volumes:
   expenses_data:
+  ollama_data:
