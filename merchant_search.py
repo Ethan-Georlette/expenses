@@ -27,5 +27,6 @@ def search_merchant(merchant: str) -> list[dict]:
 
 
 if __name__ == "__main__":
-#    print(search_merchant("KSP"))
+
     print(search_merchant("Yochananof"))
+    print(search_merchant("ksp"))
