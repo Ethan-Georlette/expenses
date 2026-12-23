@@ -58,6 +58,8 @@ def migrate():
             "currency": "TEXT",
             "expense_date": "TEXT",
             "source": "TEXT NOT NULL DEFAULT 'apple_pay'",
+            "recurring_id": "INTEGER",
+            "recurring_period": "TEXT",
         }
 
         for name, definition in new_columns.items():
@@ -102,6 +104,22 @@ def migrate():
                 expense_date,
                 row["id"],
             ))
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS recurring_expenses (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    owner TEXT NOT NULL,
+                    merchant TEXT NOT NULL,
+                    amount_minor INTEGER NOT NULL CHECK(amount_minor > 0),
+                    category TEXT NOT NULL,
+                    start_date TEXT NOT NULL,
+                    active INTEGER NOT NULL DEFAULT 1
+                )
+            """)
+
+            db.execute("""
+                CREATE UNIQUE INDEX IF NOT EXISTS recurring_unique
+                ON transactions(recurring_id, recurring_period)
+            """)
 
 def normalize_amount(raw):
     raw = raw.replace("\u200f", "").replace("\u200e", "")
