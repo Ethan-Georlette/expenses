@@ -1,5 +1,6 @@
 import re
 import sqlite3
+import unicodedata
 
 from contextlib import closing
 from datetime import datetime, timezone
@@ -26,11 +27,50 @@ CATEGORIES = {
 }
 
 
+
 def connect():
     db = sqlite3.connect(DB_PATH, timeout=10)
     db.row_factory = sqlite3.Row
     return db
 
+
+def normalize_merchant(merchant: str) -> str:
+    merchant = unicodedata.normalize("NFKC", merchant)
+    return " ".join(merchant.casefold().split())
+
+
+def migrate():
+    with closing(connect()) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+
+        columns = {
+            row["name"]
+            for row in db.execute(
+                "PRAGMA table_info(transactions)"
+            )
+        }
+
+        new_columns = {
+            "category": "TEXT NOT NULL DEFAULT 'uncategorized'",
+            "classification_status": "TEXT NOT NULL DEFAULT 'pending'",
+            "merchant_key": "TEXT",
+        }
+
+        for name, definition in new_columns.items():
+            if name not in columns:
+                db.execute(
+                    f"ALTER TABLE transactions "
+                    f"ADD COLUMN {name} {definition}"
+                )
+
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS merchants (
+                merchant_key TEXT PRIMARY KEY,
+                merchant_name TEXT NOT NULL,
+                category TEXT NOT NULL,
+                verified INTEGER NOT NULL DEFAULT 0
+            )
+        """)
 
 def normalize_amount(raw):
     raw = raw.replace("\u200f", "").replace("\u200e", "")

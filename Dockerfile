@@ -14,7 +14,7 @@ RUN groupadd --gid 10001 app \
     && mkdir /data \
     && chown app:app /data
 
-COPY --chown=root:app --chmod=640 main.py .
+COPY --chown=root:app --chmod=640 main.py categories.py classifier.py merchant_search.py storage.py worker.py .
 
 USER app
 

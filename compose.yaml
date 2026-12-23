@@ -64,6 +64,40 @@ services:
 
     labels:
       - "traefik.enable=false"
+  worker:
+    build: .
+    container_name: expenses-worker
+    restart: unless-stopped
+
+    command: [ "python", "-u", "worker.py" ]
+
+    environment:
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: qwen3:4b
+
+    depends_on:
+      - api
+      - ollama
+
+    volumes:
+      - expenses_data:/data
+
+    networks:
+      - llm
+
+    labels:
+      - "traefik.enable=false"
+
+    read_only: true
+
+    tmpfs:
+      - /tmp
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - no-new-privileges:true
 networks:
   proxy:
     external: true

@@ -6,6 +6,7 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
 from typing import Annotated
+from storage import migrate
 
 from fastapi import FastAPI, Header, HTTPException, Depends
 from pydantic import BaseModel, Field, ConfigDict
@@ -54,6 +55,7 @@ def init_db():
 
 
 init_db()
+migrate()
 
 
 def authenticate(
