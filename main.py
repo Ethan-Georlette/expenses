@@ -4,9 +4,15 @@ import secrets
 import sqlite3
 
 from contextlib import closing
-from datetime import datetime, timezone
-from typing import Annotated
-from storage import migrate
+from datetime import datetime, timezone, date
+from typing import Annotated, Literal
+from storage import (
+    migrate,
+    connect,
+    normalize_amount,
+    TZ,
+)
+from categories import Category
 
 from fastapi import FastAPI, Header, HTTPException, Depends
 from pydantic import BaseModel, Field, ConfigDict
@@ -35,7 +41,11 @@ class Transaction(BaseModel):
 
     amount_raw: str = Field(min_length=1, max_length=80)
     merchant: str = Field(min_length=1, max_length=255)
-    card: str = Field(default="unknown", min_length=1, max_length=80)
+    card: str = Field(default="unknown", max_length=80)
+
+    source: Literal["apple_pay", "manual"] = "apple_pay"
+    category: Category | None = None
+    expense_date: date | None = None
 
 
 def init_db():
@@ -89,30 +99,67 @@ def create_transaction(
     transaction: Transaction,
     owner: Annotated[str, Depends(authenticate)],
 ):
+    amount, currency = normalize_amount(
+        transaction.amount_raw
+    )
+
+    if transaction.source == "manual":
+        if transaction.category is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Manual expenses require a category",
+            )
+
+        if amount is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid ILS amount",
+            )
+
+        category = transaction.category.value
+        status = "classified"
+
+    else:
+        category = "uncategorized"
+        status = "pending"
+
     received_at = datetime.now(timezone.utc).isoformat()
 
-    with closing(sqlite3.connect(DB_PATH)) as db:
-        cursor = db.execute(
-            """
+    expense_date = (
+        transaction.expense_date
+        or datetime.now(TZ).date()
+    ).isoformat()
+
+    with closing(connect()) as db, db:
+        cursor = db.execute("""
             INSERT INTO transactions (
                 owner,
                 amount_raw,
                 merchant,
                 card,
-                received_at
-            )
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (
-                owner,
-                transaction.amount_raw,
-                transaction.merchant,
-                transaction.card,
                 received_at,
-            ),
-        )
+                amount_minor,
+                currency,
+                expense_date,
+                source,
+                category,
+                classification_status
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            owner,
+            transaction.amount_raw,
+            transaction.merchant,
+            transaction.card,
+            received_at,
+            amount,
+            currency,
+            expense_date,
+            transaction.source,
+            category,
+            status,
+        ))
 
-        db.commit()
         transaction_id = cursor.lastrowid
 
     return {

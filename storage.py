@@ -54,6 +54,10 @@ def migrate():
             "category": "TEXT NOT NULL DEFAULT 'uncategorized'",
             "classification_status": "TEXT NOT NULL DEFAULT 'pending'",
             "merchant_key": "TEXT",
+            "amount_minor": "INTEGER",
+            "currency": "TEXT",
+            "expense_date": "TEXT",
+            "source": "TEXT NOT NULL DEFAULT 'apple_pay'",
         }
 
         for name, definition in new_columns.items():
@@ -71,6 +75,33 @@ def migrate():
                 verified INTEGER NOT NULL DEFAULT 0
             )
         """)
+        rows = db.execute("""
+            SELECT id, amount_raw, received_at
+            FROM transactions
+            WHERE expense_date IS NULL
+        """).fetchall()
+
+        for row in rows:
+            amount, currency = normalize_amount(
+                row["amount_raw"]
+            )
+
+            expense_date = datetime.fromisoformat(
+                row["received_at"]
+            ).astimezone(TZ).date().isoformat()
+
+            db.execute("""
+                UPDATE transactions
+                SET amount_minor = ?,
+                    currency = ?,
+                    expense_date = ?
+                WHERE id = ?
+            """, (
+                amount,
+                currency,
+                expense_date,
+                row["id"],
+            ))
 
 def normalize_amount(raw):
     raw = raw.replace("\u200f", "").replace("\u200e", "")
